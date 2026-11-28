@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Half-Space</title>
+<meta name="description" content="Half-Space: a tactics, squad and scouting board for Football Manager 27. Load your save in the browser to see your tactic in and out of possession, plan your squad and compare players. Nothing leaves your computer.">
+<meta name="theme-color" content="#1F4A2A">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/vendor/fzstd.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="mark"><svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1F4A2A"/><rect x="9.4" y="5" width="4.4" height="22" fill="#FFD447"/><rect x="5" y="5" width="22" height="22" rx="2" fill="none" stroke="#F3F7F1" stroke-opacity=".75" stroke-width="1.2"/><path d="M9.4 5v22M13.8 5v22M18.2 5v22M22.6 5v22" stroke="#F3F7F1" stroke-opacity=".3" stroke-width=".8"/><path d="M5 16h22" stroke="#F3F7F1" stroke-opacity=".75" stroke-width="1.2"/><circle cx="16" cy="16" r="3.2" fill="none" stroke="#F3F7F1" stroke-opacity=".75" stroke-width="1.2"/></svg><h1>Half-Space</h1><span>FM27 tactics, squad and scouting</span></div>
+  <div class="seg" id="mainTabs" role="tablist" aria-label="Section"><button role="tab" data-tab="tactics" aria-selected="true">Tactics</button><button role="tab" data-tab="team" aria-selected="false">Team</button><button role="tab" data-tab="hub" aria-selected="false">Data hub</button><button role="tab" data-tab="scout" aria-selected="false">Scouting</button></div>
+  <div class="acts">
+    <button class="btn solid" id="copyBtn">Copy tactic</button>
+    <button class="btn" id="resetBtn">Reset</button>
+  </div>
+  <div class="prefwrap"><button class="btn icon" id="prefBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="prefBox"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M3 5h9M15 5h2M3 10h2M8 10h9M3 15h7M13 15h4"/><circle cx="13.5" cy="5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6.5" cy="10" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="15" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Display</button>
+    <div class="prefs" id="prefBox" role="dialog" aria-label="Display settings" hidden></div></div>
+</header>
+
+<main class="grid" id="tacticsView">
+  <aside class="rail controls" aria-label="Tactic settings">
+    <section class="sec" id="saveSec">
+      <div class="sec-h"><span class="lbl">Load from your save</span><span class="sub" id="svSub"></span></div>
+      <label class="btn file solid">Choose save file (.fm)<input type="file" id="saveIn" accept=".fm"></label>
+      <div class="tac-run" id="svRun" hidden><span id="svStatus"></span></div>
+      <p class="msg" id="svMsg" role="alert" hidden></p>
+      <label class="field" id="svPickF" hidden><span>Tactic</span><select id="svPick"></select></label>
+      <div id="svOut"></div>
+      <div class="cloud"><p class="small" id="svCloud" hidden></p><div class="svlist" id="svList" hidden></div></div>
+      <details class="how"><summary>Where saves are, and what's read</summary><p class="small">Saves are in Documents\Sports Interactive\Football Manager 27\games, or drop one here. The file is read in this browser and never leaves your computer; what the board takes from it is kept with this page, so it opens on your phone too. Each save file you read is kept separately, so you can switch between them below. It gives each tactic's shape, roles and match-day XI and your players' season stats, and fills the Team and Data hub tabs. It takes about 15 seconds. It reads Mentality, team instructions and player instructions too.</p></details>
+    </section>
+    <section class="sec" id="squadSec">
+      <div class="sec-h"><span class="lbl">Squad</span><span class="sub" id="sqSub"></span></div>
+      <button class="btn" id="bestBtn">Pick best XI</button>
+      <p class="msg" id="sqMsg" role="alert" hidden></p>
+      <select id="teamSel" aria-label="Squad"></select>
+      <div class="sq-h" id="sqHead"><span>Player</span><span id="sqCol">Best place in this tactic</span></div>
+      <ol class="sq" id="sqList"></ol>
+      <p class="small" id="sqAvg"></p>
+      <details class="how"><summary>How effectiveness is worked out</summary><p class="small">Your squad comes from your save file: load it above, or drop it here. Effectiveness has two halves, counted equally, then scaled down by how well the player knows the position. Role fit is a weighted average of the attributes the role uses, on the 1–20 scale; those role lists are my estimate, because SI doesn't publish them. Position fit is what the position as a whole asks for, using the game's own weighting: the game builds a player's ability from his attributes with weights that depend on his position, and the board learns those weights from the players in your save, then scores any player's attributes with them (divided by 10 to sit on the 1–20 scale).</p></details>
+    </section>
+    <section class="sec">
+      <span class="lbl">Example setups</span>
+      <div class="chips" id="presets"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><span class="lbl">Formations</span><span class="sub">Drag players to reshape</span></div>
+      <label class="field"><span>In possession</span><select id="ipForm"></select></label>
+      <label class="field"><span>Out of possession</span><select id="oopForm"></select></label>
+    </section>
+    <section class="sec" id="oppSec">
+      <div class="sec-h"><span class="lbl">Opposition</span><button class="chip" id="oppOn" aria-pressed="true">On</button></div>
+      <div id="oppBody" style="display:flex;flex-direction:column;gap:10px">
+        <label class="field"><span>Their formation</span><select id="oppShape"></select></label>
+        <div class="field"><span>Their block when you have the ball</span><div class="seg" id="oppBlock" role="tablist"></div></div>
+        <div class="field"><span>Show</span><div class="chips sm" id="oppShow"></div></div>
+      </div>
+    </section>
+    <section class="sec" id="insHost"></section>
+    <section class="sec">
+      <div class="sec-h"><span class="lbl">Tactical Tweaks</span><span class="sub">Match day</span></div>
+      <div class="chips" id="tweaks"></div>
+      <p class="small">In FM27 these are in-match changes made from the touchline. They're applied on top of the tactic here so you can see their effect.</p>
+    </section>
+  </aside>
+
+  <section class="pitchcol" aria-label="Visualiser">
+    <div class="tabs" role="tablist" aria-label="View">
+      <button role="tab" data-view="ip" aria-selected="true" id="tab-ip">In Possession</button>
+      <button role="tab" data-view="oop" aria-selected="false" id="tab-oop">Out of Possession</button>
+      <button role="tab" data-view="both" aria-selected="false" id="tab-both">Both</button>
+      <button role="tab" data-view="combined" aria-selected="false" id="tab-combined">Combined</button>
+    </div>
+    <div class="duo" id="duo">
+      <div class="cell" id="cell1">
+        <div class="cell-h"><i style="background:var(--ip)"></i><span class="lbl">In possession</span></div>
+        <div class="frame"><svg id="pitchA" viewBox="0 0 680 1050" role="img" aria-label="Tactics pitch"></svg></div>
+        <div class="stage" id="stageA"></div>
+      </div>
+      <div class="cell" id="cell2">
+        <div class="cell-h"><i style="background:var(--oop)"></i><span class="lbl">Out of possession</span></div>
+        <div class="frame"><svg id="pitchB" viewBox="0 0 680 1050" role="img" aria-label="Out of possession pitch"></svg></div>
+        <div class="stage" id="stageB"></div>
+      </div>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="legend" id="legend"></div>
+    <section class="rail atball" aria-label="At the ball">
+      <div class="sec">
+        <div class="sec-h"><span class="lbl">At the ball</span><span class="sub">Drag it, or tap the grass</span></div>
+        <div id="atBall"></div>
+      </div>
+    </section>
+  </section>
+
+  <aside class="rail side" aria-label="Player and read-outs">
+    <section class="sec" id="insp"></section>
+    <section class="sec">
+      <span class="lbl">Tactical Effectiveness</span>
+      <div id="gauges"></div>
+      <p class="small" id="evid" hidden></p>
+      <p class="small">Estimated from your shape, roles and instructions. In game, effectiveness also depends on your squad's Tactical Understanding, Player Ability, Player Buy-In and Next Match Information.</p>
+    </section>
+    <section class="sec">
+      <span class="lbl">Shape checks</span>
+      <ul class="checks" id="checks"></ul>
+    </section>
+  </aside>
+</main>
+
+<main class="pane" id="teamView" aria-label="Team" hidden></main>
+<main class="pane" id="hubView" aria-label="Data hub" hidden></main>
+<main class="pane" id="scoutView" aria-label="Scouting" hidden></main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/app.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>

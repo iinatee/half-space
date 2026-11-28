@@ -1,0 +1,15 @@
+{
+  "name": "Half-Space",
+  "short_name": "Half-Space",
+  "description": "Tactics, squad and scouting board for Football Manager 27",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E1411",
+  "theme_color": "#1F4A2A",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
