@@ -1998,15 +1998,20 @@ function saveClubs(g){
     seenA.add(A); recs.push([n0, A, r[0], r[1]]);
   }
   recs.sort((a,b)=>a[0]-b[0]);
-  const byId = new Map(), pairs = [];
+  const byId = new Map(), pairs = [], looseIds = [];
   for(let k=0;k<recs.length;k++){
     const [i, A, long, short] = recs[k], j = k+1<recs.length ? recs[k+1][0] : i+30000;
+    /* the id sits after  [x][x] 00 00 .. .. 00 00 00 ff 00 ..  where the two x's are usually equal. They can differ
+       (Roda JC Kerkrade, four seasons into a save), so the first match without that check is kept as a candidate and
+       only used further down if nothing else claims the id and it fits the index order. */
+    let loose = -1;
     for(let p=i; p<j-24; p++){
       if(g[p+8]!==0||g[p+9]!==0||g[p+14]!==0||g[p+15]!==0||g[p+16]!==0||g[p+17]!==0xff||g[p+18]!==0) continue;
-      if(u32(g,p)!==u32(g,p+4)) continue;
+      if(u32(g,p)!==u32(g,p+4)){ if(loose<0 && u32(g,p+20)>0 && u32(g,p+20)<200000) loose = p; continue; }
       const id = u32(g,p+20); if(id>=200000) continue;
-      byId.set(id, [long, short]); pairs.push([A, id]); break;
+      loose = -2; byId.set(id, [long, short]); pairs.push([A, id]); break;
     }
+    if(loose>=0) looseIds.push([A, u32(g,loose+20), long, short]);
   }
   pairs.sort((a,b)=>a[0]-b[0]);
   /* most women's sides (and some smaller clubs) hold their id as  ff ff ff ff 00 ff 01 0N [id]  or  00 00 00 ff 01 0N [id].
@@ -2052,6 +2057,15 @@ function saveClubs(g){
       const id = A + pairs[lo][1]-pairs[lo][0]; if(!byId.has(id)) byId.set(id, [long, short]);
     }
   }
+  /* candidates without the equal pair: taken when the id is free and its gap from the index (id - index) sits between
+     the gaps of the nearest known clubs either side, as ids are handed out in index order */
+  looseIds.forEach(([A, id, long, short])=>{
+    if(byId.has(id)) return;
+    let lo = null, hi = null;
+    for(const [a, x] of pairs){ if(a<A) lo = x - a; else { hi = x - a; break; } }
+    const gap = id - A;
+    if(lo!==null && hi!==null && gap>=Math.min(lo, hi) && gap<=Math.max(lo, hi)){ byId.set(id, [long, short]); pairs.push([A, id]); }
+  });
   return byId;
 }
 /* ---- every player with season stats: name and current club (game_db) ----
